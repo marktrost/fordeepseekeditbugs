@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+
+{% block title %}Варианты блока: {{ block.name }}{% endblock %}
+
+{% block breadcrumb_items %}
+    <li class="breadcrumb-item"><a href="{{ url_for('admin_blocks') }}">Блоки</a></li>
+    <li class="breadcrumb-item active">{{ block.name }} - Варианты</li>
+{% endblock %}
+
+{% block header_actions %}
+    <button class="btn btn-success" onclick="showAddForm()">
+        + Добавить вариант
+    </button>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h5>Блок: {{ block.name }}</h5>
+    </div>
+    <div class="card-body">
+        <!-- Форма добавления варианта -->
+        <div id="addVariantForm" class="mb-4 p-3 border rounded" style="display: none;">
+            <h5>Добавить вариант</h5>
+            <form method="POST" action="{{ url_for('add_variant', block_id=block.id) }}">
+                <div class="row align-items-end">
+                    <div class="col-md-6">
+                        <label for="variantName" class="form-label">Название варианта:</label>
+                        <input type="text" class="form-control" id="variantName" name="name" required>
+                    </div>
+                    <div class="col-md-6">
+                        <button type="submit" class="btn btn-primary">Добавить</button>
+                        <button type="button" class="btn btn-secondary" onclick="hideAddForm()">Отмена</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        {% if variants %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Название варианта</th>
+                            <th>Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for variant in variants %}
+                        <tr>
+                            <td>{{ variant.id }}</td>
+                            <td>
+                                <span id="variantName_{{ variant.id }}">{{ variant.name }}</span>
+                                <form id="editForm_{{ variant.id }}" method="POST" action="{{ url_for('edit_variant', variant_id=variant.id) }}" style="display: none;">
+                                    <input type="text" class="form-control form-control-sm" name="name" value="{{ variant.name }}" required>
+                                </form>
+                            </td>
+                            <td>
+                                <a href="{{ url_for('admin_subjects', variant_id=variant.id) }}" class="btn btn-sm btn-info">
+                                    Предметы
+                                </a>
+                                <button class="btn btn-sm btn-warning" onclick="toggleEdit({{ variant.id }})">
+                                    ✏️
+                                </button>
+                                <form action="{{ url_for('delete_variant', variant_id=variant.id) }}" method="POST" class="d-inline">
+                                    <input type="hidden" name="block_id" value="{{ block.id }}">
+                                    <button type="submit" class="btn btn-sm btn-danger"
+                                            onclick="return confirmDelete('Удалить вопрос?')">
+                                        🗑️
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="text-center py-5">
+                <h4>В этом блоке пока нет вариантов</h4>
+                <p class="text-muted">Добавьте первый вариант</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+function showAddForm() {
+    document.getElementById('addVariantForm').style.display = 'block';
+}
+
+function hideAddForm() {
+    document.getElementById('addVariantForm').style.display = 'none';
+}
+
+function toggleEdit(variantId) {
+    const nameSpan = document.getElementById('variantName_' + variantId);
+    const editForm = document.getElementById('editForm_' + variantId);
+
+    if (nameSpan.style.display !== 'none') {
+        nameSpan.style.display = 'none';
+        editForm.style.display = 'inline-block';
+        editForm.querySelector('input').focus();
+    } else {
+        nameSpan.style.display = 'inline';
+        editForm.style.display = 'none';
+        editForm.submit();
+    }
+}
+
+// Автосохранение при потере фокуса
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('input[name="name"]').forEach(input => {
+        input.addEventListener('blur', function() {
+            this.closest('form').submit();
+        });
+    });
+});
+</script>
+{% endblock %}

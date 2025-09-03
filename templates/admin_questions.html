@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block title %}Вопросы предмета: {{ subject.name }}{% endblock %}
+
+{% block breadcrumb_items %}
+    <li class="breadcrumb-item"><a href="{{ url_for('admin_blocks') }}">Блоки</a></li>
+    <li class="breadcrumb-item"><a href="{{ url_for('admin_variants', block_id=variant.block_id) }}">{{ variant.name }}</a></li>
+    <li class="breadcrumb-item"><a href="{{ url_for('admin_subjects', variant_id=variant.id) }}">Предметы</a></li>
+    <li class="breadcrumb-item active">{{ subject.name }} - Вопросы</li>
+{% endblock %}
+
+{% block header_actions %}
+    <button class="btn btn-success" onclick="showAddForm()">
+        + Добавить вопрос
+    </button>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h5>Блок: {{ variant.name }} → Предмет: {{ subject.name }}</h5>
+    </div>
+    <div class="card-body">
+        <!-- Форма добавления вопроса -->
+        <div id="addQuestionForm" class="mb-4 p-3 border rounded" style="display: none;">
+            <h5>Добавить вопрос</h5>
+            <form method="POST" action="{{ url_for('add_question', subject_id=subject.id) }}">
+                <div class="row">
+                    <div class="col-md-8">
+                        <label for="questionText" class="form-label">Текст вопроса:</label>
+                        <textarea class="form-control" id="questionText" name="text" rows="3" required></textarea>
+                    </div>
+                    <div class="col-md-4 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary me-2">Добавить</button>
+                        <button type="button" class="btn btn-secondary" onclick="hideAddForm()">Отмена</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        {% if questions %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Текст вопроса</th>
+                            <th>Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for question in questions %}
+                        <tr>
+                            <td>{{ question.id }}</td>
+                            <td style="max-width: 500px;">
+                                <div id="questionText_{{ question.id }}">{{ question.text|truncate(100) }}</div>
+                                <form id="editForm_{{ question.id }}" method="POST" action="{{ url_for('edit_question', question_id=question.id) }}" style="display: none;">
+                                    <textarea class="form-control form-control-sm" name="text" rows="2" required>{{ question.text }}</textarea>
+                                </form>
+                            </td>
+                            <td>
+                                <a href="{{ url_for('admin_answers', question_id=question.id) }}" class="btn btn-sm btn-primary">
+                                    Ответы
+                                </a>
+                                <button class="btn btn-sm btn-warning" onclick="toggleEdit({{ question.id }})">
+                                    ✏️
+                                </button>
+                                <form action="{{ url_for('delete_question', question_id=question.id) }}" method="POST" class="d-inline">
+                                    <input type="hidden" name="subject_id" value="{{ subject.id }}">
+                                    <button type="submit" class="btn btn-sm btn-danger"
+                                            onclick="return confirmDelete('Удалить вопрос?')">
+                                        🗑️
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="text-center py-5">
+                <h4>В этом предмете пока нет вопросов</h4>
+                <p class="text-muted">Добавьте первый вопрос</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+function showAddForm() {
+    document.getElementById('addQuestionForm').style.display = 'block';
+}
+
+function hideAddForm() {
+    document.getElementById('addQuestionForm').style.display = 'none';
+}
+
+function toggleEdit(questionId) {
+    const textDiv = document.getElementById('questionText_' + questionId);
+    const editForm = document.getElementById('editForm_' + questionId);
+
+    if (textDiv.style.display !== 'none') {
+        textDiv.style.display = 'none';
+        editForm.style.display = 'block';
+        editForm.querySelector('textarea').focus();
+    } else {
+        textDiv.style.display = 'block';
+        editForm.style.display = 'none';
+        editForm.submit();
+    }
+}
+
+// Автосохранение при потере фокуса
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('textarea[name="text"]').forEach(textarea => {
+        textarea.addEventListener('blur', function() {
+            this.closest('form').submit();
+        });
+    });
+});
+</script>
+{% endblock %}

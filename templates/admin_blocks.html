@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+
+{% block title %}Управление блоками{% endblock %}
+
+{% block breadcrumb_items %}
+    <li class="breadcrumb-item active">Блоки</li>
+{% endblock %}
+
+{% block header_actions %}
+    <button class="btn btn-success" onclick="showAddForm()">
+        + Добавить блок
+    </button>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-body">
+        <!-- Форма добавления (изначально скрыта) -->
+        <div id="addBlockForm" class="mb-4 p-3 border rounded" style="display: none;">
+            <h5>Добавить новый блок</h5>
+            <form method="POST" action="{{ url_for('add_block') }}">
+                <div class="row align-items-end">
+                    <div class="col-md-4">
+                        <label for="blockName" class="form-label">Название блока:</label>
+                        <input type="text" class="form-control" id="blockName" name="name"
+                               placeholder="Например: Физика-Математика" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Инструменты:</label>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="hasCalculator" name="has_calculator">
+                            <label class="form-check-label" for="hasCalculator">Калькулятор</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="hasPeriodicTable" name="has_periodic_table">
+                            <label class="form-check-label" for="hasPeriodicTable">Таблица Менделеева</label>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <button type="submit" class="btn btn-primary">Добавить</button>
+                        <button type="button" class="btn btn-secondary" onclick="hideAddForm()">Отмена</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        {% if blocks %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Название блока</th>
+                            <th>Инструменты</th>
+                            <th>Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for block in blocks %}
+                        <tr>
+                            <td>{{ block.id }}</td>
+                            <td>
+                                <span id="blockName_{{ block.id }}">{{ block.name }}</span>
+                                <!-- Форма редактирования (скрыта) -->
+                                <form id="editForm_{{ block.id }}" method="POST" action="{{ url_for('edit_block', block_id=block.id) }}" style="display: none;">
+                                    <input type="text" class="form-control form-control-sm" name="name" value="{{ block.name }}" required>
+                                </form>
+                            </td>
+                            <td>
+                                {% if block.has_calculator %}🧮{% endif %}
+                                {% if block.has_periodic_table %}⚗️{% endif %}
+                            </td>
+                            <td>
+                                <a href="{{ url_for('admin_variants', block_id=block.id) }}" class="btn btn-sm btn-primary">
+                                    Варианты
+                                </a>
+                                <button class="btn btn-sm btn-warning" onclick="toggleEdit({{ block.id }})">
+                                    ✏️
+                                </button>
+                                <form action="{{ url_for('delete_block', block_id=block.id) }}" method="POST" class="d-inline">
+                                    <button type="submit" class="btn btn-sm btn-danger"
+                                            onclick="return confirmDelete('Удалить вопрос?')">
+                                        🗑️
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="text-center py-5">
+                <h4>Пока нет ни одного блока</h4>
+                <p class="text-muted">Добавьте первый блок, чтобы начать работу</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<style>
+.form-control.form-control-sm {
+    display: inline-block;
+    width: auto;
+}
+</style>
+
+<script>
+function showAddForm() {
+    document.getElementById('addBlockForm').style.display = 'block';
+}
+
+function hideAddForm() {
+    document.getElementById('addBlockForm').style.display = 'none';
+}
+
+function toggleEdit(blockId) {
+    const nameSpan = document.getElementById('blockName_' + blockId);
+    const editForm = document.getElementById('editForm_' + blockId);
+
+    if (nameSpan.style.display !== 'none') {
+        nameSpan.style.display = 'none';
+        editForm.style.display = 'inline-block';
+        editForm.querySelector('input').focus();
+    } else {
+        nameSpan.style.display = 'inline';
+        editForm.style.display = 'none';
+        editForm.submit(); // Автоматически сохраняем при скрытии
+    }
+}
+
+// Автосохранение при потере фокуса
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('input[name="name"]').forEach(input => {
+        input.addEventListener('blur', function() {
+            this.closest('form').submit();
+        });
+    });
+});
+</script>
+{% endblock %}
